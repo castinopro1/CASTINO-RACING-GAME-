@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASTINO RACING GAME</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b12;color:white;font-family:Arial;text-align:center;overflow:hidden}
+h2{color:#00e5ff;margin:12px 0}
+canvas{display:block;margin:auto;background:#222;width:100%;max-width:500px;height:65vh;border:3px solid #00e5ff}
+#score{font-size:20px;margin:8px}
+.controls{display:flex;justify-content:center;gap:12px;margin:12px}
+button{background:#00bcd4;color:#001018;border:0;border-radius:12px;padding:17px 22px;font-size:20px;font-weight:bold;touch-action:none}
+#message{color:#ffeb3b;font-weight:bold}
+</style>
+</head>
+<body>
+<h2>🏁 CASTINO RACING GAME 🏎️</h2>
+<div id="score">SCORE: 0</div>
+<canvas id="game" width="400" height="600"></canvas>
+<div id="message">Avoid the other cars!</div>
+<div class="controls">
+<button id="left">⬅️</button>
+<button id="gas">ACCELERATE</button>
+<button id="brake">BRAKE</button>
+<button id="right">➡️</button>
+</div>
+<button onclick="restart()">RESTART GAME</button>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const scoreText=document.getElementById("score");
+
+let player={x:175,y:470,w:48,h:85};
+let enemies=[];
+let score=0,speed=5,road=0,playing=true;
+let keys={left:false,right:false,gas:false,brake:false};
+
+function control(id,key){
+ const b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true});
+ b.addEventListener("pointerup",()=>keys[key]=false);
+ b.addEventListener("pointerleave",()=>keys[key]=false);
+ b.addEventListener("pointercancel",()=>keys[key]=false);
+}
+control("left","left");
+control("right","right");
+control("gas","gas");
+control("brake","brake");
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")keys.left=true;
+ if(e.key==="ArrowRight")keys.right=true;
+ if(e.key==="ArrowUp")keys.gas=true;
+ if(e.key==="ArrowDown")keys.brake=true;
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft")keys.left=false;
+ if(e.key==="ArrowRight")keys.right=false;
+ if(e.key==="ArrowUp")keys.gas=false;
+ if(e.key==="ArrowDown")keys.brake=false;
+});
+
+function car(x,y,color){
+ ctx.fillStyle=color;
+ ctx.fillRect(x,y,48,85);
+ ctx.fillStyle="#bdefff";
+ ctx.fillRect(x+8,y+12,32,22);
+ ctx.fillRect(x+8,y+52,32,18);
+ ctx.fillStyle="#111";
+ ctx.fillRect(x-5,y+12,6,20);
+ ctx.fillRect(x+47,y+12,6,20);
+ ctx.fillRect(x-5,y+58,6,20);
+ ctx.fillRect(x+47,y+58,6,20);
+ ctx.fillStyle="#fff59d";
+ ctx.fillRect(x+5,y+2,10,6);
+ ctx.fillRect(x+33,y+2,10,6);
+}
+
+function drawRoad(){
+ ctx.fillStyle="#267b32";
+ ctx.fillRect(0,0,400,600);
+ ctx.fillStyle="#393939";
+ ctx.fillRect(55,0,290,600);
+ ctx.fillStyle="white";
+ ctx.fillRect(55,0,6,600);
+ ctx.fillRect(339,0,6,600);
+ ctx.fillStyle="#ffeb3b";
+ for(let y=-40;y<640;y+=100){
+  ctx.fillRect(195,y+road,10,55);
+ }
+ road=(road+speed)%100;
+}
+
+function spawn(){
+ if(enemies.length<4){
+  let lanes=[85,145,205,265];
+  let x=lanes[Math.floor(Math.random()*lanes.length)];
+  enemies.push({x,y:-100,w:48,h:85});
+ }
+}
+
+function collision(a,b){
+ return a.x<b.x+b.w-8 && a.x+a.w>b.x+8 &&
+ a.y<b.y+b.h-8 && a.y+a.h>b.y+8;
+}
+
+function loop(){
+ ctx.clearRect(0,0,400,600);
+ drawRoad();
+
+ if(playing){
+  speed=keys.gas?9:keys.brake?3:5;
+  if(keys.left)player.x-=5;
+  if(keys.right)player.x+=5;
+  player.x=Math.max(62,Math.min(290,player.x));
+
+  if(Math.random()<0.025)spawn();
+
+  enemies.forEach(e=>{
+   e.y+=speed;
+   car(e.x,e.y,"#e53935");
+   if(collision(player,e)){
+    playing=false;
+    document.getElementById("message").textContent="RACE OVER! Press RESTART.";
+   }
+  });
+
+  enemies=enemies.filter(e=>e.y<650);
+  score+=1;
+  scoreText.textContent="SCORE: "+score;
+  car(player.x,player.y,"#00d9ff");
+ }else{
+  car(player.x,player.y,"#00d9ff");
+ }
+
+ requestAnimationFrame(loop);
+}
+
+function restart(){
+ player.x=175;
+ enemies=[];
+ score=0;
+ speed=5;
+ playing=true;
+ document.getElementById("message").textContent="Avoid the other cars!";
+}
+loop();
+</script>
+</body>
+</html>
